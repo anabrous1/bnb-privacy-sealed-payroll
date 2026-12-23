@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sealed Payroll Ledger for AI Agents — Hinkal on BNB Chain</title>
+<style>
+:root{--bg:#0b0e14;--card:#141a26;--ink:#e8edf7;--dim:#93a1bb;--gold:#f0b90b;--ok:#2ebd85;--line:#26314a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:40px 20px 64px}
+h1{font-size:34px;margin:0 0 6px}h1 .g{color:var(--gold)}
+.sub{color:var(--dim);margin:0 0 26px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:26px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.stat b{font-size:26px;display:block}.stat span{color:var(--dim);font-size:13px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:9px 18px;cursor:pointer;font-size:15px}
+button.on{background:var(--gold);color:#111;border-color:var(--gold);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--dim);font-weight:600}.mono{font-family:ui-monospace,monospace;font-size:12.5px}
+.sealed{color:var(--dim)}.ok{color:var(--ok);font-weight:700}
+.note{color:var(--dim);font-size:14px;margin-top:14px}
+.flow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:22px 0;color:var(--dim)}
+.flow b{color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+footer{color:var(--dim);font-size:13px;margin-top:34px}
+</style></head><body><main>
+<h1>Sealed Payroll <span class="g">for AI Agents</span></h1>
+<p class="sub">Private agent payroll on BNB Chain via Hinkal. Amount + identity are sealed behind a
+salted SHA-256 commitment; the public ledger shows only task, commitment, status.
+An auditor gets a viewing-key proof for exactly one row — every other row stays sealed.</p>
+
+<div class="stats">
+ <div class="stat"><b>10</b><span>payments settled</span></div>
+ <div class="stat"><b>3</b><span>agents paid</span></div>
+ <div class="stat"><b>3,165¢</b><span>sealed in demo run</span></div>
+ <div class="stat"><b>0</b><span>public leaked fields (leak scan)</span></div>
+ <div class="stat"><b>67/67</b><span>tests passing, offline</span></div>
+</div>
+
+<div class="flow"><b>Treasury shields</b> deposit(56,…) <span>→</span>
+<b>Private → private</b> transfer(56,…) <span>→</span>
+<b>Agent withdraws</b> withdraw(56,…) <span>→</span>
+<b>Auditor</b> viewing key, read-only</div>
+
+<div class="tabs" id="tabs">
+ <button data-role="public" class="on">🌐 Public</button>
+ <button data-role="payer">🏦 Payer</button>
+ <button data-role="agent">🤖 Agent (own rows)</button>
+ <button data-role="auditor">🔍 Auditor + proof</button>
+</div>
+<div class="card"><table><thead id="head"></thead><tbody id="body"></tbody></table>
+<p class="note" id="note"></p></div>
+
+<footer>Demo data is deterministic and local (fixed demo salts) — same numbers as the repo
+(<span class="mono">python3 -I main.py</span>). Hinkal SDK: <span class="mono">@hinkal/common</span>,
+BNB Chain chainId 56. No wallet is connected and nothing is signed on this page.
+BNB Chain Privacy Hackathon — Hinkal track.</footer>
+</main>
+<script>
+const ROWS=[
+["task-01","agent-ledger",150,"942798a688131cddb429e6bd8fe25855bb01ee59c38a6cb79d6ebe483605cec9"],
+["task-02","agent-scout",187,"d21221af5a28530e225c3090e1d876cdf930128b3dddaa651e7d51cc9cc376ff"],
+["task-03","agent-scribe",224,"aef200c1544f8ac68a0c3e609a81465c6702bda569ed27696d80f1b447c5dd42"],
+["task-04","agent-ledger",261,"b33115f518d8e260fe309b511bc20284c1799c3301c46d3faa04b9fa7f7a323b"],
+["task-05","agent-scout",298,"92c9f5cf5ee68ab4a57c7d6d7c09c9814bd1428f5bfd44d7a8a568fe667b0b3e"],
+["task-06","agent-scribe",335,"06cb1e78305fdc31aab655b411dd782c0e96e40e3241b050ed46c070c896ab4c"],
+["task-07","agent-ledger",372,"4c5cf24a46c5acc83c779a3dcc240805f3b1eaa7d84f3afcb4d3fe53f06ac53a"],
+["task-08","agent-scout",409,"bc0fa62a96047cb08699de27dba334b022cc5acc3533755ca690285def772818"],
+["task-09","agent-scribe",446,"85e0bd1973ddd5564b7bbd17e126ba2064232ef2354f74fa048472e6953e9650"],
+["task-10","agent-ledger",483,"fc7f2240b5780ff5e032aac8792a044d0bf06e4bf6093a75e643850f58fa7324"]];
+const NOTES={
+ public:"What anyone on-chain sees: 3 of 6 fields. No agent, no amount, no salt — leak scan = 0. Duplicate task_id is refused, so no double-pay.",
+ payer:"The treasury sees its own payroll in full (5 of 6 fields; salt never leaves the vault).",
+ agent:"An agent sees only its own rows in full — other agents' pay stays sealed even from peers.",
+ auditor:"Auditor sees the public ledger plus ONE disclosed proof (task-03). The proof recomputes the public commitment; tampering or a wrong viewing key is rejected in tests. Hinkal side: read-only nullifying-key session — can view, cannot spend."};
+const head=document.getElementById('head'),body=document.getElementById('body'),note=document.getElementById('note');
+function short(h){return h.slice(0,10)+'…'+h.slice(-6)}
+function render(role){
+ const cols={public:["Task","Commitment","Status"],
+  payer:["Task","Agent","Amount","Commitment","Status"],
+  agent:["Task","Agent","Amount","Commitment","Status"],
+  auditor:["Task","Commitment","Status","Disclosure"]}[role];
+ head.innerHTML='<tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr>';
+ body.innerHTML=ROWS.map(([t,a,amt,c])=>{
+  const own=a==='agent-scribe';
+  if(role==='public')return `<tr><td>${t}</td><td class="mono">${short(c)}</td><td class="ok">settled</td></tr>`;
+  if(role==='payer')return `<tr><td>${t}</td><td>${a}</td><td>${amt}¢</td><td class="mono">${short(c)}</td><td class="ok">settled</td></tr>`;
+  if(role==='agent')return own
+    ?`<tr><td>${t}</td><td>${a}</td><td>${amt}¢</td><td class="mono">${short(c)}</td><td class="ok">settled</td></tr>`
+    :`<tr><td>${t}</td><td class="sealed">🔒 sealed</td><td class="sealed">🔒</td><td class="mono">${short(c)}</td><td class="ok">settled</td></tr>`;
+  return t==='task-03'
+   ?`<tr><td>${t}</td><td class="mono">${short(c)}</td><td class="ok">settled</td><td>proof: agent-scribe · 224¢ · salt demo-salt-03 → <span class="ok" id="v">verifying…</span></td></tr>`
+   :`<tr><td>${t}</td><td class="mono">${short(c)}</td><td class="ok">settled</td><td class="sealed">🔒 not disclosed</td></tr>`;
+ }).join('');
+ note.textContent=NOTES[role];
+ if(role==='auditor'&&crypto.subtle){
+  crypto.subtle.digest('SHA-256',new TextEncoder().encode('agent-scribe|224|demo-salt-03'))
+   .then(b=>{const h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+     const el=document.getElementById('v');
+     if(el)el.textContent=(h===ROWS[2][3])?'✓ commitment verified in your browser':'✗ mismatch';});
+ }
+}
+document.getElementById('tabs').addEventListener('click',e=>{
+ if(e.target.tagName!=='BUTTON')return;
+ document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b===e.target));
+ render(e.target.dataset.role);
+});
+render('public');
+</script></body></html>

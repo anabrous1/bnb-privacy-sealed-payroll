@@ -43,3 +43,9 @@ Cash: Rp0. Pipeline: $2,500 ≈ Rp46.000.000 (prize, not cash).
 
 One repo, one ledger, duplicate `task_id` refused in code and tests.
 No second registration, submission, or parallel build exists from here.
+
+## Publik 24 Des 2026 ±03:05 WIB (kata Anatha "jalankan dan tuntaskan")
+- Repo publik: https://github.com/anabrous1/bnb-privacy-sealed-payroll (master, test 67/67 hijau, leak scan bersih)
+- Demo hosting GitHub Pages: https://anabrous1.github.io/bnb-privacy-sealed-payroll/demo/ (HTTP 200 terverifikasi, title terbaca)
+- Nol register/submit HackQuest (Anatha sudah submit sendiri), nol X post, nol transaksi/signing.
+- Sisa gerbang Anatha: rekam video pitch + X post + final submit sebelum 16 Jan 2027 06:59 WIB.
